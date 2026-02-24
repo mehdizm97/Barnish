@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<title>Barnish | بَرنیش</title>
+
+<style>
+body{
+    font-family:tahoma;
+    background:linear-gradient(180deg,#0f172a,#020617);
+    margin:0;
+    padding:20px;
+    text-align:center;
+    color:white;
+}
+
+input, select{
+    padding:10px;
+    margin:6px;
+    width:85%;
+    max-width:260px;
+    border-radius:10px;
+    border:none;
+}
+
+button{
+    padding:10px 20px;
+    margin:10px;
+    border:none;
+    border-radius:10px;
+    background:#22c55e;
+    color:white;
+    cursor:pointer;
+}
+
+.receipt{
+    background:white;
+    color:black;
+    max-width:450px;
+    margin:40px auto;
+    padding:25px;
+    border-radius:15px;
+    text-align:right;
+    direction:rtl;
+    line-height:2;
+    font-size:14px;
+}
+
+.row{
+    display:flex;
+    justify-content:space-between;
+}
+
+.center{text-align:center;}
+
+.line{
+    border-top:1px dashed #444;
+    margin:15px 0;
+}
+
+.price-big{
+    font-size:22px;
+    font-weight:bold;
+    text-align:center;
+}
+
+.discount{
+    color:#dc2626;
+    font-weight:bold;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Barnish.ir | بَرنیش</h2>
+
+<input type="number" id="weight" placeholder="وزن (گرم)">
+<br>
+
+<input type="number" id="hours" placeholder="ساعت (اختیاری)">
+<br>
+
+<input type="number" id="minutes" placeholder="دقیقه (اختیاری)">
+<br>
+
+<select id="material">
+<option value="">نوع متریال</option>
+<option value="abs">ABS</option>
+<option value="pla">PLA</option>
+</select>
+
+<br>
+
+<input type="number" id="discount" placeholder="درصد تخفیف">
+<br>
+
+<input type="number" id="paidAmount" placeholder="مبلغ پرداخت شده">
+<br>
+
+<input type="text" id="customer" placeholder="نام خریدار">
+<br>
+
+<input type="text" id="phone" placeholder="شماره تماس">
+<br>
+
+<select id="bank">
+<option value="">انتخاب بانک</option>
+<option value="melli">ملی</option>
+<option value="saman">سامان</option>
+<option value="khavarmiane">خاورمیانه</option>
+</select>
+
+<br>
+
+<button onclick="calculate()">محاسبه</button>
+
+<div id="output"></div>
+
+<script>
+
+let smsTextGlobal="";
+
+function getInvoiceNumber(){
+    const now=new Date();
+    const shamsi=now.toLocaleDateString('fa-IR-u-nu-latn').split('/');
+    return shamsi[0]+shamsi[1].padStart(2,'0')+shamsi[2].padStart(2,'0')+
+           String(now.getHours()).padStart(2,'0')+
+           String(now.getMinutes()).padStart(2,'0');
+}
+
+let invoiceCounter = localStorage.getItem("invoiceCounter") || 1000;
+
+function calculate(){
+
+    let weight=Number(document.getElementById("weight").value)||0;
+    let hours=Number(document.getElementById("hours").value)||0;
+    let minutes=Number(document.getElementById("minutes").value)||0;
+
+    let material=document.getElementById("material").value;
+
+    let discountPercent=Number(document.getElementById("discount").value)||0;
+    let paidInput=Number(document.getElementById("paidAmount").value)||0;
+
+    let customer=document.getElementById("customer").value||"---";
+    let phone=document.getElementById("phone").value||"---";
+
+    let bank=document.getElementById("bank").value;
+
+    // فروشنده ثابت
+    let sellerName="مهدی محمدی";
+    let sellerPhone="09051846008";
+
+    if(weight<=0) return alert("وزن را وارد کنید");
+
+    if(minutes>=60){
+        hours+=Math.floor(minutes/60);
+        minutes=minutes%60;
+    }
+
+    let totalMinutes=(hours*60)+minutes;
+
+    // قیمت مواد
+    let materialPrice=0;
+    if(material==="abs") materialPrice=850;
+    if(material==="pla") materialPrice=3700;
+
+    let materialCost=weight*materialPrice;
+    let materialType = document.getElementById("material").value;
+
+let timeCost = 0;
+
+if(materialType === "abs"){
+    timeCost = totalMinutes * 1400;
+}
+
+if(materialType === "pla"){
+    timeCost = totalMinutes * 1700;
+}
+
+    let profit=(materialCost+timeCost)*1.3;
+    let discountAmount=profit*(discountPercent/100);
+
+    let totalPrice=materialCost+timeCost+profit;
+    let finalPayable=totalPrice-discountAmount-paidInput;
+
+    if(finalPayable<0) finalPayable=0;
+
+    totalPrice=Math.ceil(totalPrice/10000)*10000;
+    finalPayable=Math.ceil(finalPayable/10000)*10000;
+
+    let card="";
+    let sheba="";
+    let bankName="";
+
+    if(bank==="melli"){
+        card="6037997586239254";
+        sheba="IR160170000000359616119004";
+        bankName="بانک ملی";
+    }
+
+    if(bank==="saman"){
+        card="6219861908652893";
+        sheba="IR820560611828005115329901";
+        bankName="بانک سامان";
+    }
+
+    if(bank==="khavarmiane"){
+        card="***************";
+        sheba="IR410780611828005115329901";
+        bankName="بانک خاورمیانه";
+    }
+
+    let now=new Date();
+    let dateFa=now.toLocaleDateString('fa-IR');
+    let timeFa=now.toLocaleTimeString('fa-IR');
+
+    let invoiceNumber=getInvoiceNumber();
+
+    let materialText="";
+    if(material==="abs") materialText="ABS";
+    if(material==="pla") materialText="PLA";
+
+    smsTextGlobal=
+`Barnish.ir | بَرنیش
+
+شماره فاکتور: ${invoiceNumber}
+تاریخ: ${dateFa}
+
+خریدار: ${customer}
+
+مبلغ کل: ${totalPrice.toLocaleString('fa-IR')} تومان
+درصد تخفیف: ${discountPercent}% (${discountAmount.toLocaleString('fa-IR')} تومان)
+پرداخت شده: ${paidInput.toLocaleString('fa-IR')} تومان
+قابل پرداخت: ${finalPayable.toLocaleString('fa-IR')} تومان
+
+فروشنده: ${sellerName}
+شماره کارت: ${card}
+
+سپاس از اعتماد شما 🌿`;
+
+    document.getElementById("output").innerHTML=`
+
+<div class="receipt">
+
+<div class="center" style="font-weight:bold">
+Barnish.ir | بَرنیش
+</div>
+
+<div class="line"></div>
+
+<div class="row">
+<span>شماره فاکتور:</span>
+<span>${invoiceNumber}</span>
+</div>
+
+<div class="row">
+<span>تاریخ صدور:</span>
+<span>${dateFa}</span>
+</div>
+
+<div class="row">
+<span>ساعت صدور:</span>
+<span>${timeFa}</span>
+</div>
+
+<div class="line"></div>
+
+<div class="row">
+<span>نام خریدار:</span>
+<span>${customer}</span>
+</div>
+
+<div class="row">
+<span>شماره تماس:</span>
+<span>${phone}</span>
+</div>
+
+<div class="line"></div>
+
+<div class="row">
+<span>نام فروشنده:</span>
+<span>${sellerName}</span>
+</div>
+
+<div class="row">
+<span>شماره فروشنده:</span>
+<span>${sellerPhone}</span>
+</div>
+
+<div class="line"></div>
+
+<div class="row">
+<span>نوع متریال:</span>
+<span>${materialText}</span>
+</div>
+
+<div class="row">
+<span>وزن متریال:</span>
+<span>${weight} گرم</span>
+</div>
+
+<div class="row">
+<span>زمان تولید:</span>
+<span>${hours} ساعت ${minutes} دقیقه</span>
+</div>
+
+<div class="line"></div>
+
+<div class="discount">
+درصد تخفیف: ${discountPercent}%
+<br>
+مبلغ تخفیف: ${discountAmount.toLocaleString('fa-IR')} تومان
+</div>
+
+<div class="price-big">
+مبلغ کل: ${totalPrice.toLocaleString('fa-IR')} تومان
+</div>
+
+<div class="price-big">
+پرداخت شده: ${paidInput.toLocaleString('fa-IR')} تومان
+</div>
+
+<div class="price-big">
+مبلغ قابل پرداخت: ${finalPayable.toLocaleString('fa-IR')} تومان
+</div>
+
+<div class="line"></div>
+
+<div class="center">
+بانک: ${bankName}<br>
+شماره کارت: ${card}<br>
+شماره شبا: ${sheba}
+</div>
+
+<div class="line"></div>
+
+<div class="center" style="margin-top:10px">
+تلگرام: @barnish_ir
+<br>
+اینستاگرام: @barnish.ir
+</div>
+<div class="center" style="font-weight:bold;font-size:18px;margin-top:05px">
+مرکز تولید بَرنیش
+</div>
+
+
+<br>
+
+<div style="text-align:center">
+<button onclick="copyReceipt()"
+style="padding:10px 18px;background:#16a34a;color:white;border:none;border-radius:8px;cursor:pointer">
+📄 کپی رسید
+</button>
+</div>
+
+</div>`;
+
+localStorage.setItem("invoiceCounter", Number(invoiceCounter)+1);
+}
+
+function copyReceipt(){
+    navigator.clipboard.writeText(smsTextGlobal);
+    alert("رسید کپی شد");
+}
+
+</script>
+
+</body>
+</html>
